@@ -25,31 +25,10 @@ enum class KeyAction(@StringRes val label: Int) {
  * or arrows, rings and headsets send media keys; all of them reach the accessibility service as key events.
  */
 object KeyBindings {
-    val DEFAULT: Map<Int, KeyAction> = mapOf(
-        KeyEvent.KEYCODE_VOLUME_UP to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_VOLUME_DOWN to KeyAction.BACK,
-        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_MEDIA_PLAY to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_MEDIA_PAUSE to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_HEADSETHOOK to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_SPACE to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_ENTER to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_DPAD_CENTER to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_BUTTON_A to KeyAction.PAUSE,
-        KeyEvent.KEYCODE_MEDIA_NEXT to KeyAction.FORWARD,
-        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD to KeyAction.FORWARD,
-        KeyEvent.KEYCODE_PAGE_DOWN to KeyAction.FORWARD,
-        KeyEvent.KEYCODE_DPAD_DOWN to KeyAction.FORWARD,
-        KeyEvent.KEYCODE_DPAD_RIGHT to KeyAction.FORWARD,
-        KeyEvent.KEYCODE_MEDIA_PREVIOUS to KeyAction.BACK,
-        KeyEvent.KEYCODE_MEDIA_REWIND to KeyAction.BACK,
-        KeyEvent.KEYCODE_PAGE_UP to KeyAction.BACK,
-        KeyEvent.KEYCODE_DPAD_UP to KeyAction.BACK,
-        KeyEvent.KEYCODE_DPAD_LEFT to KeyAction.BACK,
-    )
+    val DEFAULT: Map<Int, KeyAction> = emptyMap()
 
     fun parse(s: String?): Map<Int, KeyAction> {
-        if (s.isNullOrBlank()) return DEFAULT
+        if (s.isNullOrBlank()) return emptyMap()
         return s.split(',').mapNotNull { pair ->
             val (code, action) = pair.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
             val c = code.toIntOrNull() ?: return@mapNotNull null

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -92,7 +95,7 @@ fun SettingsScreen(
     onRestore: () -> Unit,
     onInstallSpeechPack: () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize().background(Palette.Bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
         TopBar(stringResource(page?.title ?: R.string.settings_title), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             when (page) {
@@ -424,6 +427,7 @@ private fun KeysPage() {
     val bindings = s.keyBindings
     DisposableEffect(Unit) { onDispose { KeyLearning.action = null } }
 
+    SectionTitle(stringResource(R.string.settings_section_remote))
     ToggleRow(stringResource(R.string.settings_keys_title), stringResource(R.string.settings_keys_hint), keyControl) {
         keyControl = it
         s.keyControl = it
@@ -433,31 +437,154 @@ private fun KeysPage() {
         s.volumeKeys = it
     }
     KeyAction.entries.forEach { action ->
-        val keys = bindings.filterValues { it == action }.keys.map { KeyBindings.keyName(context, it) }
+        val keys = bindings.entries.filter { it.value == action }.map { it.key to KeyBindings.keyName(context, it.key) }
         val learning = KeyLearning.action == action
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(action.label), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    if (learning) stringResource(R.string.settings_key_waiting) else keys.joinToString(", ").ifEmpty { stringResource(R.string.settings_key_none) },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (learning) Palette.Accent else Palette.TextMuted,
-                )
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(action.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                if (keys.isNotEmpty() && !learning) {
+                    Text(
+                        stringResource(R.string.settings_key_clear),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Palette.TextMuted,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable {
+                            s.keyBindings = bindings.filterValues { it != action }
+                            KeyLearning.revision++
+                        }.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Pill(stringResource(if (learning) R.string.common_cancel else R.string.settings_key_assign), learning) {
+                    KeyLearning.action = if (KeyLearning.action == action) null else action
+                }
             }
-            Pill(stringResource(if (learning) R.string.common_cancel else R.string.settings_key_assign), learning) {
-                KeyLearning.action = if (KeyLearning.action == action) null else action
+            if (learning) {
+                Text(
+                    stringResource(R.string.settings_key_waiting),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Palette.Accent,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            } else if (keys.isEmpty()) {
+                Text(
+                    stringResource(R.string.settings_key_none),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Palette.TextMuted,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            } else {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    keys.forEach { (code, name) ->
+                        Row(
+                            Modifier.clip(RoundedCornerShape(12.dp)).background(Palette.SurfaceHigh).clickable {
+                                s.keyBindings = bindings.toMutableMap().apply { remove(code) }
+                                KeyLearning.revision++
+                            }.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(name, style = MaterialTheme.typography.labelMedium, color = Palette.Text)
+                            Spacer(Modifier.width(5.dp))
+                            Text("×", style = MaterialTheme.typography.labelMedium, color = Palette.TextMuted)
+                        }
+                    }
+                }
             }
         }
     }
+
+    SectionTitle(stringResource(R.string.settings_section_voice_commands))
+    var voiceCmdEnabled by remember { mutableStateOf(s.voiceCommandsEnabled) }
+    var voiceCmdLang by remember { mutableStateOf(s.voiceCommandsLang) }
+    var voiceCmdMap by remember { mutableStateOf(s.voiceCommands) }
+    ToggleRow(
+        stringResource(R.string.settings_voice_cmd_title),
+        stringResource(R.string.settings_voice_cmd_hint),
+        voiceCmdEnabled,
+    ) {
+        voiceCmdEnabled = it
+        s.voiceCommandsEnabled = it
+        App.instance.engine.onRecognizerSettingChanged()
+    }
     Text(
-        stringResource(R.string.settings_keys_reset),
-        style = MaterialTheme.typography.labelMedium,
-        color = Palette.Accent,
-        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).clickable {
-            s.keyBindings = KeyBindings.DEFAULT
-            KeyLearning.revision++
-        },
+        stringResource(R.string.settings_voice_cmd_lang_title),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
     )
+    val availableLangs = remember {
+        SpeechLang.entries.filter {
+            com.rodolfostanic.teleponto.speech.SpeechPacks.isBundled(it) ||
+                com.rodolfostanic.teleponto.speech.SpeechPacks.isInstalled(context, it)
+        }
+    }
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        (listOf(AUTO to stringResource(R.string.settings_voice_cmd_lang_auto)) + availableLangs.map { it.code to it.label }).forEach { (value, label) ->
+            Pill(label, voiceCmdLang == value) {
+                if (voiceCmdLang != value) {
+                    voiceCmdLang = value
+                    s.voiceCommandsLang = value
+                    App.instance.engine.onRecognizerSettingChanged()
+                }
+            }
+        }
+    }
+    KeyAction.entries.forEach { action ->
+        val phrase = voiceCmdMap[action].orEmpty()
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+            Text(stringResource(action.label), style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.SurfaceHigh).padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (phrase.isEmpty()) {
+                        Text(
+                            stringResource(R.string.settings_voice_cmd_phrase_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Palette.TextMuted,
+                        )
+                    }
+                    BasicTextField(
+                        value = phrase,
+                        onValueChange = { next ->
+                            val updated = voiceCmdMap.toMutableMap().apply {
+                                if (next.isBlank()) remove(action) else put(action, next)
+                            }
+                            voiceCmdMap = updated
+                            s.voiceCommands = updated
+                        },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = Palette.Text),
+                        cursorBrush = SolidColor(Palette.Accent),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (phrase.isNotEmpty()) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "×",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = Palette.TextMuted,
+                        modifier = Modifier.clickable {
+                            val updated = voiceCmdMap.toMutableMap().apply { remove(action) }
+                            voiceCmdMap = updated
+                            s.voiceCommands = updated
+                        }.padding(horizontal = 4.dp),
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

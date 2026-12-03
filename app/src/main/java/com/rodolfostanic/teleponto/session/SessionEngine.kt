@@ -105,6 +105,8 @@ class SessionEngine(private val app: App) : AudioCapture.Listener {
 
     @Volatile
     private var asr: AsrEngine? = null
+    @Volatile
+    private var cmdAsr: AsrEngine? = null
     private val asrLoadLock = Any()
     @Volatile
     private var capture: AudioCapture? = null
@@ -119,6 +121,11 @@ class SessionEngine(private val app: App) : AudioCapture.Listener {
 
     private val finalWords = ArrayDeque<String>()
     private var partialWords: List<String> = emptyList()
+    private val cmdFinalWords = ArrayDeque<String>()
+    private var cmdPartialWords: List<String> = emptyList()
+    private var cmdFeeding = false
+    @Volatile
+    private var lastCommandAt = 0L
 
     /** What the reader sees: the tracker position plus a small lead while speaking; never moves back by itself. */
     private var displayPos = 0
@@ -304,9 +311,66 @@ class SessionEngine(private val app: App) : AudioCapture.Listener {
      */
     private fun ensureAsr(): SessionError? = synchronized(asrLoadLock) { loadAsrLocked() }
 
+    private val cmdCacheLock = Any()
+    private var cachedCmdEnabled = false
+    private var cachedCmdLangPref = ""
+    private var cachedCmdScriptLang: SpeechLang? = null
+    private var cachedCmdSource: Map<com.rodolfostanic.teleponto.overlay.KeyAction, String>? = null
+    private var cachedCmdResolved: Pair<SpeechLang, Map<com.rodolfostanic.teleponto.overlay.KeyAction, List<String>>> =
+        SpeechLang.EN to emptyMap()
+
+    private fun activeVoiceCommands(scriptLang: SpeechLang): Pair<SpeechLang, Map<com.rodolfostanic.teleponto.overlay.KeyAction, List<String>>> {
+        val s = app.settings
+        val enabled = s.voiceCommandsEnabled
+        val langPref = s.voiceCommandsLang
+        val source = s.voiceCommands
+        synchronized(cmdCacheLock) {
+            if (enabled == cachedCmdEnabled &&
+                langPref == cachedCmdLangPref &&
+                scriptLang == cachedCmdScriptLang &&
+                source === cachedCmdSource
+            ) {
+                return cachedCmdResolved
+            }
+            val cmdLang = SpeechLang.fromCode(langPref) ?: scriptLang
+            val compiled = if (enabled) VoiceCommands.compile(source, cmdLang) else emptyMap()
+            val resolved = cmdLang to compiled
+            cachedCmdEnabled = enabled
+            cachedCmdLangPref = langPref
+            cachedCmdScriptLang = scriptLang
+            cachedCmdSource = source
+            cachedCmdResolved = resolved
+            return resolved
+        }
+    }
+
+    private fun ensureCommandAsrLocked(scriptLang: SpeechLang) {
+        val (cmdLang, commands) = activeVoiceCommands(scriptLang)
+        if (commands.isEmpty() || cmdLang == scriptLang) {
+            val old = synchronized(lock) { cmdAsr.also { cmdAsr = null } }
+            old?.release()
+            return
+        }
+        cmdAsr?.let { current ->
+            if (current.lang == cmdLang) return
+            synchronized(lock) { if (cmdAsr === current) cmdAsr = null }
+            current.release()
+        }
+        try {
+            val engine = SherpaAsr.create(app, cmdLang, hotwords = false)
+            synchronized(lock) { cmdAsr = engine }
+            DiagLog.i("Command recognizer loaded: ${engine.description}")
+        } catch (missing: com.rodolfostanic.teleponto.speech.SpeechPackMissing) {
+            DiagLog.i("No speech pack for voice commands (${missing.lang.code})")
+        } catch (t: Throwable) {
+            DiagLog.e("Couldn't load command recognizer", t)
+        }
+    }
+
     private fun loadAsrLocked(): SessionError? {
         while (true) {
             val want = synchronized(lock) { model.lang }
+            ensureCommandAsrLocked(want)
             asr?.let { current ->
                 if (current.lang == want && current.hotwordsSetting == app.settings.useHotwords) return null
                 synchronized(lock) { if (asr === current) asr = null }
@@ -395,24 +459,30 @@ class SessionEngine(private val app: App) : AudioCapture.Listener {
 
     /** Frees the model when no session runs (after a while idle, or when Android is short of memory). */
     fun releaseIdleRecognizer(why: String) {
-        if (state.mode != Mode.IDLE || asr == null) return
+        if (state.mode != Mode.IDLE || (asr == null && cmdAsr == null)) return
         Thread({
             synchronized(asrLoadLock) {
                 if (state.mode != Mode.IDLE) return@Thread
-                val old = synchronized(lock) { asr.also { asr = null } } ?: return@Thread
-                old.release()
-                DiagLog.i("Recognizer released ($why): ${old.lang.code}")
+                val old = synchronized(lock) { asr.also { asr = null } }
+                val oldCmd = synchronized(lock) { cmdAsr.also { cmdAsr = null } }
+                old?.let {
+                    it.release()
+                    DiagLog.i("Recognizer released ($why): ${it.lang.code}")
+                }
+                oldCmd?.release()
             }
         }, "asr-release").start()
     }
 
-    /** The "boost script words" setting changed: the model has to be created again to apply it. */
+    /** The "boost script words" or voice command setting changed: the model has to be created again to apply it. */
     fun onRecognizerSettingChanged() {
         if (state.mode == Mode.IDLE) {
             releaseIdleRecognizer("setting changed")
             return
         }
         val old = synchronized(lock) { asr.also { asr = null } }
+        val oldCmd = synchronized(lock) { cmdAsr.also { cmdAsr = null } }
+        oldCmd?.release()
         swapRecognizer(old)
     }
 
@@ -478,11 +548,12 @@ class SessionEngine(private val app: App) : AudioCapture.Listener {
             }
         }
 
-        // Recognition only matters while following the voice: paused, timed or long all-zero audio would decode for
-        // nothing. A short zero gap is still fed, so the recognizer can close the phrase instead of losing it.
+        // Recognition only matters while following the voice (or when voice commands are enabled).
         val st = state
         val longZero = zeroSince != 0L && now - zeroSince > ZERO_FEED_MS
-        val engine = asr?.takeIf { st.scroll == Scroll.VOICE && !st.paused && !longZero }
+        val (cmdLangNow, commands) = activeVoiceCommands(lang)
+        val cmdOnPrimary = commands.isNotEmpty() && cmdLangNow == lang
+        val engine = asr?.takeIf { !longZero && ((st.scroll == Scroll.VOICE && !st.paused) || cmdOnPrimary) }
         if (engine != null && !feeding) {
             // Audio from before the pause must not complete a word now.
             runCatching { engine.reset() }
@@ -498,6 +569,20 @@ class SessionEngine(private val app: App) : AudioCapture.Listener {
             }
             if (upd != null) onAsr(upd, e)
         }
+        val cmdEngine = cmdAsr?.takeIf { !longZero && commands.isNotEmpty() && cmdLangNow != lang }
+        if (cmdEngine != null && !cmdFeeding) {
+            runCatching { cmdEngine.reset() }
+        }
+        cmdFeeding = cmdEngine != null
+        if (cmdEngine != null) {
+            val upd = try {
+                cmdEngine.accept(samples, sampleRate)
+            } catch (t: Throwable) {
+                DiagLog.e("Command recognition error", t)
+                null
+            }
+            if (upd != null) onCommandAsr(upd, cmdLangNow, commands)
+        }
         // Voice and sound both depend on hearing: when Android feeds silence, the timer keeps the text moving.
         val needsMic = state.scroll == Scroll.VOICE || state.scroll == Scroll.SOUND
         val fallback = needsMic && (silenced == true || (zeroSince != 0L && now - zeroSince > 2000))
@@ -509,14 +594,51 @@ class SessionEngine(private val app: App) : AudioCapture.Listener {
         }
     }
 
+    private fun triggerVoiceCommand(action: com.rodolfostanic.teleponto.overlay.KeyAction) {
+        DiagLog.i("Voice command: ${action.name}")
+        main.post { action.perform(this) }
+    }
+
+    private fun onCommandAsr(
+        upd: AsrUpdate,
+        cmdLang: SpeechLang,
+        commands: Map<com.rodolfostanic.teleponto.overlay.KeyAction, List<String>>,
+    ) {
+        val words = cmdLang.words(upd.text)
+        val now = SystemClock.elapsedRealtime()
+        var matched: com.rodolfostanic.teleponto.overlay.KeyAction? = null
+        synchronized(lock) {
+            if (upd.isFinal) {
+                words.forEach { cmdFinalWords.addLast(it) }
+                while (cmdFinalWords.size > cmdLang.history) cmdFinalWords.removeFirst()
+                cmdPartialWords = emptyList()
+            } else {
+                cmdPartialWords = words
+            }
+            val candidate = VoiceCommands.match(cmdFinalWords.toList() + cmdPartialWords, commands, cmdLang)
+            if (candidate != null && now - lastCommandAt > 1200L) {
+                lastCommandAt = now
+                cmdFinalWords.clear()
+                cmdPartialWords = emptyList()
+                matched = candidate
+            }
+        }
+        if (matched != null) {
+            cmdAsr?.let { runCatching { it.reset() } }
+            triggerVoiceCommand(matched!!)
+        }
+    }
+
     private fun onAsr(upd: AsrUpdate, fromEpoch: Int) {
         // A result in the old language after a script change is dropped by the epoch check below.
         val words = lang.words(upd.text)
         var moved: ScriptTracker.Update? = null
+        var matchedCommand: com.rodolfostanic.teleponto.overlay.KeyAction? = null
         val pos: Int
         val next: Int
         val now = SystemClock.elapsedRealtime()
         if (!upd.isFinal) lastSpeechAt = now
+        val (cmdLangNow, commands) = activeVoiceCommands(lang)
         synchronized(lock) {
             // A manual move or a new script happened while this audio was being recognized: it would undo the move.
             if (fromEpoch != epoch) return
@@ -527,18 +649,38 @@ class SessionEngine(private val app: App) : AudioCapture.Listener {
             } else {
                 partialWords = words
             }
-            val before = tracker.position
-            if (!state.paused && state.scroll == Scroll.VOICE) {
-                moved = tracker.onHypothesis(finalWords.toList() + partialWords)
+            val heard = finalWords.toList() + partialWords
+            if (commands.isNotEmpty() && cmdLangNow == lang) {
+                val candidate = VoiceCommands.match(heard, commands, cmdLangNow)
+                if (candidate != null && now - lastCommandAt > 1200L) {
+                    lastCommandAt = now
+                    finalWords.clear()
+                    partialWords = emptyList()
+                    matchedCommand = candidate
+                }
             }
-            pos = tracker.position
-            if (pos < before) displayPos = pos
-            // The lead hides recognition latency while following the voice; it has no meaning when paused or timed.
-            val voice = !state.paused && state.scroll == Scroll.VOICE
-            val maxLead = if (voice) app.settings.leadWords else 0
-            val lead = if (voice && now - lastSpeechAt < SPEAKING_MS) maxLead else 0
-            displayPos = maxOf(displayPos, minOf(pos + lead, tracker.size)).coerceAtMost(pos + maxLead)
-            next = tracker.tokenIndexAt(displayPos)
+            if (matchedCommand != null) {
+                pos = tracker.position
+                next = tracker.tokenIndexAt(displayPos)
+            } else {
+                val before = tracker.position
+                if (!state.paused && state.scroll == Scroll.VOICE) {
+                    moved = tracker.onHypothesis(heard)
+                }
+                pos = tracker.position
+                if (pos < before) displayPos = pos
+                // The lead hides recognition latency while following the voice; it has no meaning when paused or timed.
+                val voice = !state.paused && state.scroll == Scroll.VOICE
+                val maxLead = if (voice) app.settings.leadWords else 0
+                val lead = if (voice && now - lastSpeechAt < SPEAKING_MS) maxLead else 0
+                displayPos = maxOf(displayPos, minOf(pos + lead, tracker.size)).coerceAtMost(pos + maxLead)
+                next = tracker.tokenIndexAt(displayPos)
+            }
+        }
+        if (matchedCommand != null) {
+            asr?.let { runCatching { it.reset() } }
+            triggerVoiceCommand(matchedCommand!!)
+            return
         }
         moved?.let { u ->
             if (u.moved && u.reason != "follow") {

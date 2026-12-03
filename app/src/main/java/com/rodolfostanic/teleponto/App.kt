@@ -166,6 +166,30 @@ class Settings(context: Context) {
             prefs.edit().putString("keyBindings", com.rodolfostanic.teleponto.overlay.KeyBindings.format(v)).apply()
         }
 
+    var voiceCommandsEnabled: Boolean
+        get() = prefs.getBoolean("voiceCommandsEnabled", false)
+        set(v) = prefs.edit().putBoolean("voiceCommandsEnabled", v).apply()
+
+    /** "auto" (follow script language) or a [SpeechLang] code. */
+    var voiceCommandsLang: String
+        get() = prefs.getString("voiceCommandsLang", "auto") ?: "auto"
+        set(v) = prefs.edit().putString("voiceCommandsLang", v).apply()
+
+    private var cachedVoiceCommands: Map<com.rodolfostanic.teleponto.overlay.KeyAction, String>? = null
+    var voiceCommands: Map<com.rodolfostanic.teleponto.overlay.KeyAction, String>
+        get() = cachedVoiceCommands ?: run {
+            val raw = prefs.getString("voiceCommands", null)
+            if (raw == null) {
+                com.rodolfostanic.teleponto.overlay.KeyAction.entries.associateWith { App.instance.getString(it.label).lowercase() }
+            } else {
+                com.rodolfostanic.teleponto.session.VoiceCommands.parse(raw)
+            }
+        }.also { cachedVoiceCommands = it }
+        set(v) {
+            cachedVoiceCommands = v
+            prefs.edit().putString("voiceCommands", com.rodolfostanic.teleponto.session.VoiceCommands.format(v)).apply()
+        }
+
     /** Language the reader speaks: "auto" (from the script's alphabet), or a [SpeechLang] code. */
     var speechLang: String
         get() = prefs.getString("speechLang", "auto") ?: "auto"

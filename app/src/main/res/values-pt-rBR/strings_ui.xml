@@ -92,7 +92,14 @@
     <string name="settings_key_waiting">Aperte um botão do controle…</string>
     <string name="settings_key_none">não atribuído</string>
     <string name="settings_key_assign">Atribuir</string>
-    <string name="settings_keys_reset">Restaurar botões padrão</string>
+    <string name="settings_key_clear">Limpar</string>
+    <string name="settings_section_remote">Controle remoto</string>
+    <string name="settings_section_voice_commands">Comandos por voz</string>
+    <string name="settings_voice_cmd_title">Controlar por comandos de voz</string>
+    <string name="settings_voice_cmd_hint">Fale uma frase configurada durante a sessão para acionar a função, mesmo em pausa</string>
+    <string name="settings_voice_cmd_lang_title">Idioma dos comandos</string>
+    <string name="settings_voice_cmd_lang_auto">Automático (idioma do roteiro)</string>
+    <string name="settings_voice_cmd_phrase_hint">Frase para falar (vazio = desativado)</string>
 
     <string name="settings_section_overlay">Janela sobre a câmera</string>
     <string name="settings_rotate_title">Girar para gravar na horizontal</string>

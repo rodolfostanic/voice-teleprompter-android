@@ -104,7 +104,14 @@
     <string name="settings_key_waiting">Press a button on the remote…</string>
     <string name="settings_key_none">not assigned</string>
     <string name="settings_key_assign">Assign</string>
-    <string name="settings_keys_reset">Reset buttons to defaults</string>
+    <string name="settings_key_clear">Clear</string>
+    <string name="settings_section_remote">Remote control</string>
+    <string name="settings_section_voice_commands">Voice commands</string>
+    <string name="settings_voice_cmd_title">Control by voice commands</string>
+    <string name="settings_voice_cmd_hint">Say a configured phrase during a session to trigger the action, even while paused</string>
+    <string name="settings_voice_cmd_lang_title">Command language</string>
+    <string name="settings_voice_cmd_lang_auto">Auto (script language)</string>
+    <string name="settings_voice_cmd_phrase_hint">Phrase to say (blank = off)</string>
 
     <string name="settings_section_overlay">Window over the camera</string>
     <string name="settings_rotate_title">Rotate for landscape recording</string>
