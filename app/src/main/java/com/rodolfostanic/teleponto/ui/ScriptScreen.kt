@@ -209,12 +209,12 @@ fun ScriptScreen(
                 val defaultLang = app.settings.speechLangFor(doc.copy(speechLang = null))
                 val packsVersion = SpeechPackUi.version
                 val context = LocalContext.current
-                (listOf(null to stringResource(R.string.script_lang_follow, speechLangDisplayName(defaultLang))) +
-                    SpeechLang.entries.map { l ->
-                        val missing = SpeechPacks.needsPack(l) && !remember(packsVersion, l) { SpeechPacks.isInstalled(context, l) }
-                        l.code to (if (missing) "${l.label} · ${stringResource(R.string.script_lang_pack_missing)}" else l.label)
-                    }
-                ).forEach { (code, label) ->
+                val sortedLangs = remember(packsVersion) { SpeechPacks.sortedLangs(context) }.map { l ->
+                    val missing = SpeechPacks.needsPack(l) && !remember(packsVersion, l) { SpeechPacks.isInstalled(context, l) }
+                    l.code to (if (missing) "${l.label} · ${stringResource(R.string.script_lang_pack_missing)}" else l.label)
+                }
+                (listOf(null to stringResource(R.string.script_lang_follow, speechLangDisplayName(defaultLang))) + sortedLangs)
+                    .forEach { (code, label) ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {
                             showLang = false

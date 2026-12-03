@@ -54,6 +54,17 @@ object SpeechPacks {
     val offered: List<SpeechPack>
         get() = catalog.filter { needsPack(it.lang) }.sortedBy { it.lang.ordinal }
 
+    /** Languages sorted for display: available (bundled or installed) first, then Latin A–Z, then non-Latin scripts. */
+    fun sortedLangs(context: Context): List<SpeechLang> = SpeechLang.entries.sortedWith(
+        compareBy<SpeechLang> { needsPack(it) && !isInstalled(context, it) }
+            .thenBy { it.label.firstOrNull()?.let { ch -> Character.UnicodeScript.of(ch.code) != Character.UnicodeScript.LATIN } ?: true }
+            .thenBy { it.label.lowercase() },
+    )
+
+    /** Downloadable packs sorted with the same order as [sortedLangs]. */
+    fun sortedOffered(context: Context): List<SpeechPack> =
+        sortedLangs(context).mapNotNull { lang -> offered.firstOrNull { it.lang == lang } }
+
     /** At least one language can follow the voice: always in the full build; in the lite one, once a pack is in. */
     fun hasAnyModel(context: Context): Boolean = BuildConfig.BUNDLED_MODELS || catalog.any { isInstalled(context, it.lang) }
 

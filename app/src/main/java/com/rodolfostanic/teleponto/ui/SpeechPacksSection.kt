@@ -68,7 +68,8 @@ fun SpeechPacksSection(onInstallFile: () -> Unit) {
         color = Palette.TextMuted,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
     )
-    SpeechPacks.offered.forEach { pack ->
+    val packs = remember(version) { SpeechPacks.sortedOffered(context) }
+    packs.forEach { pack ->
         val installedVersion = remember(version, pack) { SpeechPacks.installedVersion(context, pack.lang) }
         PackRow(pack, installedVersion, context)
     }

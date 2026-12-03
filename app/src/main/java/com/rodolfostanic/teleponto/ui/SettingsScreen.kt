@@ -336,13 +336,16 @@ private fun VoicePage(onInstallSpeechPack: () -> Unit) {
             color = Palette.TextMuted,
         )
     }
+    val context = LocalContext.current
+    val packsVersion = SpeechPackUi.version
+    val sortedLangs = remember(packsVersion) { com.rodolfostanic.teleponto.speech.SpeechPacks.sortedLangs(context) }
     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
     androidx.compose.foundation.layout.FlowRow(
         Modifier.padding(horizontal = 20.dp).padding(bottom = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        (listOf(AUTO to stringResource(R.string.speech_lang_auto)) + SpeechLang.entries.map { it.code to it.label }).forEach { (value, label) ->
+        (listOf(AUTO to stringResource(R.string.speech_lang_auto)) + sortedLangs.map { it.code to it.label }).forEach { (value, label) ->
             Pill(label, speechLang == value) {
                 if (speechLang != value) {
                     speechLang = value
