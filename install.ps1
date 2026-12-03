@@ -11,11 +11,11 @@ $adb = Join-Path $sdk 'platform-tools\adb.exe'
 $apk = if ($Release) { 'app\build\outputs\apk\release\app-release.apk' } else { 'app\build\outputs\apk\debug\app-debug.apk' }
 
 # The debug build has its own package id, so it installs next to the release build.
-$package = if ($Release) { 'com.olerast.suflyor' } else { 'com.olerast.suflyor.debug' }
+$package = if ($Release) { 'com.rodolfostanic.teleponto' } else { 'com.rodolfostanic.teleponto.debug' }
 
 & $adb install -r (Join-Path $PSScriptRoot $apk)
 if ($LASTEXITCODE -eq 0) {
-    & $adb shell am start -n "$package/com.olerast.suflyor.MainActivity" | Out-Null
+    & $adb shell am start -n "$package/com.rodolfostanic.teleponto.MainActivity" | Out-Null
     & $adb logcat -c
     & $adb logcat -s Suflyor:I
 }

@@ -4,7 +4,7 @@
 
 Source: Unihan_Readings.txt (kMandarin) from the Unicode Character Database, Unicode License v3. Every CJK Unified
 Ideograph of the basic block (U+4E00..U+9FFF) with a Mandarin reading gets its first reading without tones ("zhōng"
--> "zhong", "lǜ" -> "lv"). Output: app/src/main/resources/com/olerast/suflyor/script/zh_pinyin.txt, one line per
+-> "zhong", "lǜ" -> "lv"). Output: app/src/main/resources/com/rodolfostanic/teleponto/script/zh_pinyin.txt, one line per
 syllable: the syllable, a tab, then every character read that way. Without an argument the pinned Unihan.zip is
 downloaded and checked by SHA-256.
 """
@@ -20,7 +20,7 @@ URL = 'https://www.unicode.org/Public/16.0.0/ucd/Unihan.zip'
 SHA256 = 'b8f000df69de7828d21326a2ffea462b04bc7560022989f7cc704f10521ef3e0'
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, 'app/src/main/resources/com/olerast/suflyor/script/zh_pinyin.txt')
+OUT = os.path.join(ROOT, 'app/src/main/resources/com/rodolfostanic/teleponto/script/zh_pinyin.txt')
 
 
 def toneless(p):

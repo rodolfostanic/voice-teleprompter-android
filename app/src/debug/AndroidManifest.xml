@@ -5,10 +5,10 @@
     <application>
         <!-- Recognizer and tracker benchmark over a WAV file, driven with adb (see AsrBench). -->
         <receiver
-            android:name="com.olerast.suflyor.bench.AsrBench"
+            android:name="com.rodolfostanic.teleponto.bench.AsrBench"
             android:exported="true">
             <intent-filter>
-                <action android:name="com.olerast.suflyor.BENCH" />
+                <action android:name="com.rodolfostanic.teleponto.BENCH" />
             </intent-filter>
         </receiver>
     </application>

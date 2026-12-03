@@ -3,7 +3,7 @@
 #   .\tools\capture-screenshots.ps1 -Locale ru      the same in Russian -> docs\images\screens\ru\
 #   .\tools\capture-screenshots.ps1 -Locale en -Manual 5-overlay
 #                                                   saves whatever is on the screen now (e.g. the prompter over the camera)
-# Uses the debug build (package com.olerast.suflyor.debug). Its scripts and settings are wiped through run-as, which
+# Uses the debug build (package com.rodolfostanic.teleponto.debug). Its scripts and settings are wiped through run-as, which
 # keeps the permissions and the accessibility service you granted, so only the built-in sample in that language shows.
 # The app language is set per app (Android 13+). Status and navigation bars are cut off, so notifications and the clock
 # never end up in the pictures. Build first: .\build.ps1; afterwards: python docs\tools\render_screens.py <locale>
@@ -17,7 +17,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $props = Get-Content (Join-Path $root 'local.properties')
 $sdk = (($props | Where-Object { $_ -match '^\s*sdk\.dir\s*=' } | Select-Object -First 1) -replace '^\s*sdk\.dir\s*=\s*', '') -replace '\\(.)', '$1'
 $adb = Join-Path $sdk 'platform-tools\adb.exe'
-$package = 'com.olerast.suflyor.debug'
+$package = 'com.rodolfostanic.teleponto.debug'
 $out = Join-Path $root "docs\images\screens\$Locale"
 New-Item -ItemType Directory -Force $out | Out-Null
 $store = Join-Path $root ("fastlane\metadata\android\{0}\images\phoneScreenshots" -f @{ en = 'en-US'; ru = 'ru-RU' }[$Locale])
@@ -64,7 +64,7 @@ function Save-Screen([string]$name) {
 # The debug build opens a screen from an intent extra. Tapping through the UI doesn't work: every uiautomator dump
 # rebinds the accessibility service, the setup banner comes and goes, and the layout jumps under the tap.
 function Open-Screen([string]$name) {
-    Adb shell am start -W -n "$package/com.olerast.suflyor.MainActivity" --es screenshot_screen $name --ez screenshot_ready true | Out-Null
+    Adb shell am start -W -n "$package/com.rodolfostanic.teleponto.MainActivity" --es screenshot_screen $name --ez screenshot_ready true | Out-Null
     Start-Sleep -Milliseconds 1200
 }
 
@@ -87,7 +87,7 @@ function Restart-App {
     Start-Sleep -Seconds 1
     Wait-Service
     # screenshot_ready: the debug build hides the setup cards, as on a phone where everything is allowed.
-    Adb shell am start -W -n "$package/com.olerast.suflyor.MainActivity" --ez screenshot_ready true | Out-Null
+    Adb shell am start -W -n "$package/com.rodolfostanic.teleponto.MainActivity" --ez screenshot_ready true | Out-Null
     Start-Sleep -Seconds 2
 }
 

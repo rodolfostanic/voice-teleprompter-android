@@ -2,4 +2,4 @@
 -keep class com.k2fsa.sherpa.onnx.** { *; }
 
 # Enum names are saved to the script library and settings (paragraph kind, camera target, key actions).
--keepclassmembers enum com.olerast.suflyor.** { *; }
+-keepclassmembers enum com.rodolfostanic.teleponto.** { *; }
