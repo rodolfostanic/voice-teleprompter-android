@@ -75,7 +75,7 @@ class Settings(context: Context) {
         get() = prefs.getInt("sampleRate", 48000)
         set(v) = prefs.edit().putInt("sampleRate", v).apply()
     var phraseMode: Boolean
-        get() = prefs.getBoolean("phraseMode", true)
+        get() = prefs.getBoolean("phraseMode", false)
         set(v) = prefs.edit().putBoolean("phraseMode", v).apply()
     var maxWords: Int
         get() = prefs.getInt("maxWords", 7)
