@@ -664,7 +664,7 @@ private fun AboutPage(onJournal: () -> Unit) {
 private const val AUTO = "auto"
 
 private const val REPO_URL = "https://github.com/rodolfostanic/voice-teleprompter-android"
-private const val SITE_URL = "https://olerast67.github.io/voice-teleprompter-android/"
+private const val SITE_URL = "https://rodolfostanic.github.io/voice-teleprompter-android/"
 
 /** Timed and sound scrolling speed, shared by Settings, the script screen, the floating window and the prompter. */
 const val MIN_WPM = 60

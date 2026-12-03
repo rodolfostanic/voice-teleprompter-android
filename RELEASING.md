@@ -1,6 +1,6 @@
 # Releasing
 
-How the maintainer publishes Suflyor. Users don't need any of this.
+How the maintainer publishes Teleponto. Users don't need any of this.
 
 ## One-time setup
 
@@ -12,7 +12,6 @@ How the maintainer publishes Suflyor. Users don't need any of this.
    git rebase --root --exec "git commit --amend --reset-author --no-edit"
    ```
 3. **Take the screenshots** (see [Screenshots](#screenshots)): README.md shows `docs/images/screens.png`, README.ru.md shows `docs/images/screens-ru.png`.
-4. **Fill in the donation links** in `DONATE.md` and `.github/FUNDING.yml` (see [Donations](#donations)): links, and wallet addresses if you use crypto, or delete the rows you don't need. Until no placeholder is left, release notes leave out the donate line.
 5. **Create the repository** on GitHub as **private** and empty: no README, license or .gitignore, because they are already here. Then push:
    ```bash
    git remote add origin https://github.com/USERNAME/voice-teleprompter-android.git
@@ -85,22 +84,11 @@ With the phone connected over USB:
 ```powershell
 .\build.ps1
 .\tools\capture-screenshots.ps1                          # English: library, script, editor, settings
-.\tools\capture-screenshots.ps1 -Locale ru               # the same in Russian
+.\tools\capture-screenshots.ps1 -Locale pt-BR            # the same in Brazilian Portuguese
 .\tools\capture-screenshots.ps1 -Locale en -Manual 5-overlay   # anything on screen now, e.g. the prompter over the camera
-python docs\tools\render_screens.py en                   # docs/images/screens.png for README.md
-python docs\tools\render_screens.py ru                   # docs/images/screens-ru.png for README.ru.md
 ```
 
-The status and navigation bars are cropped, so notifications never end up in the pictures. Allow the microphone and turn on the accessibility service of the debug build ("Suflyor dev") first, so the screens show no setup warnings; the script keeps those permissions when it resets the app's data.
-
-## Donations
-
-Choose the channels that work where your bank account is, then fill them into `DONATE.md` and `.github/FUNDING.yml`. Remove the rows you don't use.
-
-- **Only Russian cards:** Boosty (main), CloudTips (quick tips), optionally crypto addresses in `DONATE.md`.
-- **Bank account in a country Stripe supports:** GitHub Sponsors (0% fee), Ko-fi (one-off tips), Liberapay, plus Boosty for the Russian audience.
-
-Mention the donate link in each release note (the workflow adds it) and in videos about the app.
+The status and navigation bars are cropped, so notifications never end up in the pictures. Allow the microphone and turn on the accessibility service of the debug build ("Teleponto dev") first, so the screens show no setup warnings; the script keeps those permissions when it resets the app's data.
 
 ## Distribution beyond GitHub
 

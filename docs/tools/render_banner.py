@@ -2,9 +2,10 @@
 
     python docs/tools/render_banner.py
 
-Drawn at 2x and downscaled for smooth edges. Fonts: Segoe UI (Windows); pass other TTFs via env vars if needed.
+Drawn at 2x and downscaled for smooth edges.
 """
 import os
+import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 S = 2
@@ -18,96 +19,119 @@ AMBER = (255, 176, 32)
 ON_AMBER = (36, 24, 0)
 GREEN = (70, 215, 120)
 
-FONTS = os.environ.get("BANNER_FONTS", r"C:\Windows\Fonts")
+
+def font(size, bold=False):
+    candidates = []
+    if sys.platform == "darwin":
+        if bold:
+            candidates.append(("/System/Library/Fonts/HelveticaNeue.ttc", 1))
+            candidates.append(("/System/Library/Fonts/SFNS.ttf", 0))
+        else:
+            candidates.append(("/System/Library/Fonts/HelveticaNeue.ttc", 0))
+            candidates.append(("/System/Library/Fonts/SFNS.ttf", 0))
+    else:
+        win_fonts = os.environ.get("BANNER_FONTS", r"C:\Windows\Fonts")
+        candidates.append((os.path.join(win_fonts, "seguisb.ttf" if bold else "segoeui.ttf"), 0))
+        candidates.append(("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 0))
+    for path, idx in candidates:
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size * S, index=idx)
+    return ImageFont.load_default()
 
 
-def font(name, size):
-    return ImageFont.truetype(os.path.join(FONTS, name), size * S)
-
-
-def rr(draw, box, r, fill):
-    draw.rounded_rectangle([v * S for v in box], radius=r * S, fill=fill)
+def rr(draw, box, r, fill, outline=None, width=1):
+    draw.rounded_rectangle([v * S for v in box], radius=r * S, fill=fill, outline=outline, width=width * S)
 
 
 img = Image.new("RGB", (W, H), BG)
 
-# Soft amber glow behind the phone.
+# Soft amber glow behind the landscape phone.
 glow = Image.new("RGB", (W, H), BG)
 g = ImageDraw.Draw(glow)
-g.ellipse([820 * S, 40 * S, 1260 * S, 600 * S], fill=(90, 60, 10))
+g.ellipse([660 * S, 80 * S, 1240 * S, 560 * S], fill=(90, 60, 10))
 glow = glow.filter(ImageFilter.GaussianBlur(120 * S))
 img = Image.blend(img, glow, 0.55)
 d = ImageDraw.Draw(img)
 
 # ---- left: icon, name, tagline, chips ----
-rr(d, (96, 150, 176, 230), 22, AMBER)
-d.ellipse([130 * S, 162 * S, 142 * S, 174 * S], fill=ON_AMBER)
-rr(d, (114, 184, 158, 192), 4, ON_AMBER)
-rr(d, (114, 198, 150, 206), 4, ON_AMBER)
-rr(d, (114, 212, 138, 220), 4, (110, 85, 30))
+rr(d, (88, 138, 168, 218), 22, AMBER)
+d.ellipse([122 * S, 150 * S, 134 * S, 162 * S], fill=ON_AMBER)
+rr(d, (106, 172, 150, 180), 4, ON_AMBER)
+rr(d, (106, 186, 142, 194), 4, ON_AMBER)
+rr(d, (106, 200, 130, 208), 4, (110, 85, 30))
 
-d.text((196 * S, 138 * S), "Суфлёр", font=font("seguisb.ttf", 76), fill=TEXT)
-d.text((98 * S, 258 * S), "The teleprompter that listens.", font=font("seguisb.ttf", 34), fill=TEXT)
+d.text((188 * S, 132 * S), "Teleponto", font=font(70, bold=True), fill=TEXT)
+d.text((90 * S, 248 * S), "The teleprompter that listens.", font=font(32, bold=True), fill=TEXT)
 d.text(
-    (98 * S, 310 * S),
-    "Floats over Instagram, TikTok and the camera,\nfollows your voice, works fully offline.",
-    font=font("segoeui.ttf", 24), fill=MUTED, spacing=8 * S,
+    (90 * S, 300 * S),
+    "Built for glass teleprompters in fullscreen & landscape.\nFollows your voice, responds to voice commands, 100% offline.",
+    font=font(21, bold=False), fill=MUTED, spacing=8 * S,
 )
 
-# One plain phrase per chip: no "A · B" pairs, no tech stack, no captions joined with dots.
-chips = ["Follows your voice", "Over any camera", "No internet", "13 languages"]
-x = 98
-cf = font("seguisb.ttf", 19)
+chips = ["Fullscreen & glass", "Voice commands", "Landscape UX", "100% offline"]
+x = 90
+cf = font(16, bold=True)
 for c in chips:
-    w = d.textlength(c, font=cf) / S + 32
-    rr(d, (x, 420, x + w, 460), 20, SURFACE)
-    d.text(((x + 16) * S, 428 * S), c, font=cf, fill=AMBER if c == chips[0] else MUTED)
-    x += w + 12
+    w = d.textlength(c, font=cf) / S + 24
+    rr(d, (x, 412, x + w, 448), 18, SURFACE)
+    d.text(((x + 12) * S, 420 * S), c, font=cf, fill=AMBER if c == chips[0] else MUTED)
+    x += w + 8
 
-# ---- right: phone with the prompter hanging from the top edge ----
-px, py, pw, ph = 890, 40, 290, 580
-rr(d, (px - 10, py - 10, px + pw + 10, py + ph + 10), 50, (42, 42, 48))
-rr(d, (px, py, px + pw, py + ph), 42, (48, 56, 64))
-# camera scene
-rr(d, (px, py + 250, px + pw, py + ph), 42, (58, 66, 74))
-d.ellipse([(px + 95) * S, (py + 250) * S, (px + 195) * S, (py + 360) * S], fill=(88, 97, 106))
-rr(d, (px + 70, py + 350, px + 220, py + ph), 60, (88, 97, 106))
-# overlay panel
-panel_bottom = py + 250
-d.rounded_rectangle([px * S, py * S, (px + pw) * S, panel_bottom * S], radius=42 * S, fill=(10, 10, 12))
-d.ellipse([(px + pw / 2 - 7) * S, (py + 12) * S, (px + pw / 2 + 7) * S, (py + 26) * S], fill=(0, 0, 0))
-tf = font("segoeui.ttf", 21)
-lines = [("Всем привет! Сегодня", DIM), ("как выбрать первый дрон", TEXT), ("для съёмки путешествий", TEXT), ("и не переплатить.", TEXT)]
-ly = py + 44
-for i, (t, col) in enumerate(lines):
+# ---- right: landscape phone running fullscreen teleprompter ----
+px, py, pw, ph = 748, 168, 456, 268
+# phone bezel
+rr(d, (px - 10, py - 10, px + pw + 10, py + ph + 10), 42, (42, 42, 48))
+# fullscreen black background
+rr(d, (px, py, px + pw, py + ph), 34, (10, 10, 12))
+# front camera dot on left bezel edge (landscape)
+d.ellipse([(px + 12) * S, (py + ph / 2 - 6) * S, (px + 24) * S, (py + ph / 2 + 6) * S], fill=(24, 24, 28))
+
+# fullscreen teleprompter lines
+tf = font(23, bold=False)
+tf_bold = font(23, bold=True)
+lines = [
+    ("Hi! Today I'll show you how this", DIM, tf),
+    ("teleprompter follows your voice", TEXT, tf_bold),
+    ("in fullscreen and on glass rigs.", TEXT, tf),
+    ("Just speak naturally — it waits.", TEXT, tf),
+]
+ly = py + 34
+for i, (t, col, fnt) in enumerate(lines):
     if i == 1:
-        rr(d, (px + 14, ly + 6, px + 18, ly + 28), 2, AMBER)
-    d.text(((px + 26) * S, ly * S), t, font=tf, fill=col)
-    ly += 34
-# controls row
-cy = panel_bottom - 40
-d.ellipse([(px + 22) * S, (cy + 8) * S, (px + 30) * S, (cy + 16) * S], fill=GREEN)
-d.text(((px + 38) * S, (cy + 1) * S), "слушаю", font=font("segoeui.ttf", 14), fill=MUTED)
-def icon(kind, cx, cy_):
-    c = [v * S for v in (cx, cy_)]
-    if kind == "up":
-        d.polygon([(c[0] - 7 * S, c[1] + 5 * S), (c[0] + 7 * S, c[1] + 5 * S), (c[0], c[1] - 6 * S)], fill=TEXT)
-    elif kind == "down":
-        d.polygon([(c[0] - 7 * S, c[1] - 5 * S), (c[0] + 7 * S, c[1] - 5 * S), (c[0], c[1] + 6 * S)], fill=TEXT)
-    elif kind == "pause":
-        d.rectangle([c[0] - 6 * S, c[1] - 7 * S, c[0] - 2 * S, c[1] + 7 * S], fill=TEXT)
-        d.rectangle([c[0] + 2 * S, c[1] - 7 * S, c[0] + 6 * S, c[1] + 7 * S], fill=TEXT)
-    elif kind == "close":
-        d.line([c[0] - 6 * S, c[1] - 6 * S, c[0] + 6 * S, c[1] + 6 * S], fill=TEXT, width=3 * S)
-        d.line([c[0] - 6 * S, c[1] + 6 * S, c[0] + 6 * S, c[1] - 6 * S], fill=TEXT, width=3 * S)
+        rr(d, (px + 34, ly + 5, px + 38, ly + 29), 2, AMBER)
+    d.text(((px + 48) * S, ly * S), t, font=fnt, fill=col)
+    ly += 38
 
+# compact single-row landscape fullscreen control bar at bottom
+bar_y = py + ph - 52
+rr(d, (px + 34, bar_y - 4, px + pw - 22, bar_y + 34), 18, (22, 22, 26))
+# green listening dot + label
+d.ellipse([(px + 50) * S, (bar_y + 11) * S, (px + 58) * S, (bar_y + 19) * S], fill=GREEN)
+d.text(((px + 66) * S, (bar_y + 5) * S), "listening", font=font(14, bold=False), fill=MUTED)
 
-for k, kind in enumerate(["up", "pause", "down", "close"]):
-    icon(kind, px + 160 + k * 34, cy + 12)
-rr(d, (px + pw / 2 - 18, panel_bottom - 12, px + pw / 2 + 18, panel_bottom - 8), 2, (120, 120, 126))
-# record button
-d.ellipse([(px + pw / 2 - 30) * S, (py + ph - 86) * S, (px + pw / 2 + 30) * S, (py + ph - 26) * S], outline=(255, 255, 255), width=5 * S)
-d.ellipse([(px + pw / 2 - 20) * S, (py + ph - 76) * S, (px + pw / 2 + 20) * S, (py + ph - 36) * S], fill=(229, 72, 77))
+# compact control pills on the right of the bar: Mirror | View | Pause | Hide
+pills = [("Mirror", False), ("View", False), ("Pause", True), ("Hide", False)]
+bx = px + 224
+pf = font(13, bold=True)
+for label, active in pills:
+    pw_btn = d.textlength(label, font=pf) / S + 18
+    rr(d, (bx, bar_y + 2, bx + pw_btn, bar_y + 28), 13, AMBER if active else (36, 36, 42))
+    d.text(((bx + 9) * S, (bar_y + 7) * S), label, font=pf, fill=ON_AMBER if active else TEXT)
+    bx += pw_btn + 6
+
+# glass reflection subtle diagonal highlight
+refl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+rd = ImageDraw.Draw(refl)
+rd.polygon(
+    [
+        ((px + 20) * S, py * S),
+        ((px + 180) * S, py * S),
+        ((px + 70) * S, (py + ph) * S),
+        ((px + 20) * S, (py + ph) * S),
+    ],
+    fill=(255, 255, 255, 9),
+)
+img = Image.alpha_composite(img.convert("RGBA"), refl).convert("RGB")
 
 out = os.path.join(os.path.dirname(__file__), "..", "images", "banner.png")
 os.makedirs(os.path.dirname(out), exist_ok=True)

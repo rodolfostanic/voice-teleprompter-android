@@ -1,5 +1,5 @@
 # Publishes the website (site/ plus the README images) to GitHub Pages:
-# https://olerast67.github.io/voice-teleprompter-android/
+# https://rodolfostanic.github.io/voice-teleprompter-android/
 name: Website
 
 on:
@@ -28,8 +28,8 @@ jobs:
         run: |
           mkdir -p _site/images/screens
           cp -r site/. _site/
-          cp docs/images/banner.png docs/images/screens.png docs/images/screens-ru.png _site/images/
-          cp -r docs/images/screens/en docs/images/screens/ru _site/images/screens/
+          cp docs/images/banner.png docs/images/screens.png docs/images/screens-pt-BR.png _site/images/
+          cp -r docs/images/screens/en docs/images/screens/pt-BR _site/images/screens/
           find _site -type f | sort
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

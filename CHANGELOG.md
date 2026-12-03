@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Suflyor. Versions follow `versionName` in `app/build.gradle.kts`; each release's notes are taken from its section here.
+All notable changes to Teleponto. Versions follow `versionName` in `app/build.gradle.kts`; each release's notes are taken from its section here.
 
 ## Unreleased
 
@@ -9,19 +9,19 @@ All notable changes to Suflyor. Versions follow `versionName` in `app/build.grad
 
 ## 0.11 — 2026-11-04
 
-- **Speech packs: Hebrew, Korean and Chinese.** Hebrew (119 MB) is followed word by word, with or without one-letter prefixes ("ו", "ה", "ב"...), and the line marker stands on the right of right-to-left text. Korean (123 MB) and Chinese (27 MB) recognizers print no spaces, so Suflyor follows them character by character and treats characters that sound alike as a match (Chinese by their Mandarin reading, Korean by the letters of the syllable).
+- **Speech packs: Hebrew, Korean and Chinese.** Hebrew (119 MB) is followed word by word, with or without one-letter prefixes ("ו", "ה", "ב"...), and the line marker stands on the right of right-to-left text. Korean (123 MB) and Chinese (27 MB) recognizers print no spaces, so Teleponto follows them character by character and treats characters that sound alike as a match (Chinese by their Mandarin reading, Korean by the letters of the syllable).
 - **Auto** recognizes Hangul, Hebrew and Chinese scripts.
 - In Chinese and Korean, word counts, reading time and the timed speed are in words, not characters.
 
 ## 0.10 — 2026-11-04
 
-- **Lite version:** `Suflyor-<version>-lite.apk`, about 30 MB instead of 133 MB, without speech models inside. Every language is a speech pack you download once, Russian (23 MB), English (60 MB) and Turkish (6 MB) too; Russian and English packs keep the script-word hints. It comes as a separate pre-release next to each version, so Obtainium keeps installing the full APK, and both versions install over each other with your scripts.
+- **Lite version:** `Teleponto-<version>-lite.apk`, about 30 MB instead of 133 MB, without speech models inside. Every language is a speech pack you download once, Russian (23 MB), English (60 MB) and Turkish (6 MB) too; Russian and English packs keep the script-word hints. It comes as a separate pre-release next to each version, so Obtainium keeps installing the full APK, and both versions install over each other with your scripts.
 - In the lite version, the setup card and Settings → Ready to record over the camera include the speech pack; a script whose language has no pack says so.
-- Speech languages list: built-in languages first, and no repeated name ("Русский · русский").
+- Speech languages list: built-in languages first, and no repeated language name when it matches the UI language.
 
 ## 0.9 — 2026-11-04
 
-- **Speech packs: Portuguese, Spanish, German, French, Italian, Dutch and Swedish.** Settings → Voice following → Speech languages: Download opens the pack in the browser (55 to 120 MB), then Install downloaded pack, or open the file with Suflyor from the downloads. The app still has no internet permission; a pack installs only if its SHA-256 is in the list inside the APK. The models are Kroko community models (CC BY-SA); they recognize in steps of 1.28 s, so the text follows about a second later than with Russian, English or Turkish.
+- **Speech packs: Portuguese, Spanish, German, French, Italian, Dutch and Swedish.** Settings → Voice following → Speech languages: Download opens the pack in the browser (55 to 120 MB), then Install downloaded pack, or open the file with Teleponto from the downloads. The app still has no internet permission; a pack installs only if its SHA-256 is in the list inside the APK. The models are Kroko community models (CC BY-SA); they recognize in steps of 1.28 s, so the text follows about a second later than with Russian, English or Turkish.
 - **Auto picks these languages** from the script's function words ("de", "que", "não"; "der", "und"; "het", "och"). An English script with a few foreign names stays English.
 - A script in a language whose pack is missing says so in the window and in the language list instead of listening with the wrong model.
 
@@ -38,9 +38,8 @@ All notable changes to Suflyor. Versions follow `versionName` in `app/build.grad
 
 ## 0.6 — 2026-10-21
 
-- **Letter names in Russian scripts.** Abbreviations written with hyphens, like "Би-ту-би" or "Эй-Ай", are now boosted in the recognizer as one word, and the text follows whether the recognizer prints them glued ("битуби") or apart ("би ту би", "би тубе"). Before, a line like "Это мои Би-ту-би Эй-Ай СааС проекты" could leave the highlight several words behind until the next line. Ordinary hyphenated words ("кто-то", "из-за") are not affected.
-- **Names heard with reduced vowels.** Unstressed о/а and е/и in long words count as close: a name written "Олераст" and heard as "алираст" now moves the text.
-- **Bug reports without a GitHub account:** a form on olerast.com, linked from the README, the website and the issue chooser.
+- **Letter names in scripts.** Abbreviations written with hyphens are now boosted in the recognizer as one word, and the text follows whether the recognizer prints them glued or apart. Ordinary hyphenated words are not affected.
+- **Names heard with reduced vowels.** Unstressed vowels in long words count as close so names still move the text.
 
 ## 0.5 — 2026-09-29
 
@@ -51,16 +50,16 @@ All notable changes to Suflyor. Versions follow `versionName` in `app/build.grad
 - **Crash report:** a crash or a freeze leaves one report in the app's private folder, without recognized phrases, app names or script titles; the log screen offers to share or delete it. Errors in the log now include a few stack frames.
 - **Memory and battery:** the speech model is freed 2.5 minutes after a session and when Android is short of memory; recognition no longer runs while paused, on the timer or when the microphone gives only silence.
 - **Fixes:** turning "boost script words" on or off takes effect at once, not after a language change. Scripts are written atomically, so a full storage or a killed app can't leave half a file; an unreadable file is set aside as .broken instead of stopping the library from loading. The floating window uses a cut-out mode that exists on Android 10.
-- **About:** links to the website, the source code, bug reports and donations, and the license.
+- **About:** links to the source code, bug reports, and the license.
 - **Settings in their place.** Settings are now a short list of topics, each on its own page. What you change while filming is where you film: the Aa button in the floating window opens text size, lines, background and speed right over the camera; View on the full-screen prompter holds text size, mirror and speed; the script screen has the speech language and the speed; the ⋮ menu of the script list saves and restores backups.
 - **Speech language per script.** Each script can have its own language; the one in Settings is the default for the rest.
 - **Mirror** can flip left to right, upside down or both, to match the rig.
 
 ## 0.4 — 2026-09-26
 
-First public version. Suflyor now works in English as well as Russian; everything from 0.3 below is included.
+First public version. Teleponto now works in English as well as Russian; everything from 0.3 below is included.
 
-- **English interface.** The app follows the phone's language; on Android 13+ it can be set just for Suflyor. Russian stays as it was.
+- **English interface.** The app follows the phone's language; on Android 13+ it can be set just for Teleponto. Russian stays as it was.
 - **English speech**, on the phone like Russian:
   - a streaming Zipformer model trained on LibriSpeech, next to the Russian one;
   - the speech language is picked from the script's letters, or fixed in Settings; opening a script in the other language swaps the model;

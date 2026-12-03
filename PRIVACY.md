@@ -1,10 +1,10 @@
 # Privacy
 
-**Suflyor works entirely on your phone. It has no internet access at all.**
+**Teleponto works entirely on your phone. It has no internet access at all.**
 
-- **Speech packs** for more languages are downloaded by your browser, not by Suflyor. The app only reads the file you pick and checks it against a list of SHA-256 hashes inside the APK.
-- **No network.** The app does not request the `INTERNET` permission, so Android does not let it connect anywhere. You can check this in the app's full permission list (Permissions → ⋮ → All permissions), or with `aapt2 dump permissions Suflyor-<version>.apk`.
-- **Microphone.** Audio is used only while the prompter listens: during a session over another app or a rehearsal inside the app. During a session over another app, a notification is shown (on Android 13 and newer only if you allowed notifications; otherwise the session is listed among active apps in Quick Settings). On Android 12 and newer the system also shows its microphone indicator. The speech model built into the app turns the sound into words. Audio is never recorded to a file, stored or sent anywhere.
+- **Speech packs** for additional languages are downloaded by your browser, not by Teleponto. The app only reads the file you pick and checks it against a list of SHA-256 hashes inside the APK.
+- **No network.** The app does not request the `INTERNET` permission, so Android does not let it connect anywhere. You can check this in the app's full permission list (Permissions → ⋮ → All permissions), or with `aapt2 dump permissions Teleponto-<version>.apk`.
+- **Microphone.** Audio is used only while the prompter listens: during a session over another app or fullscreen inside the app. During a session over another app, a notification is shown (on Android 13 and newer only if you allowed notifications; otherwise the session is listed among active apps in Quick Settings). On Android 12 and newer the system also shows its microphone indicator. The speech model built into the app turns the sound into words. Audio is never recorded to a file, stored or sent anywhere.
 - **Accessibility service.** It is used only during a prompter session over another app:
   - Android keeps giving the prompter the microphone while another app (Instagram, TikTok, the camera) records video;
   - the floating window is shown;
@@ -17,24 +17,4 @@
 - **Crash report.** If the app crashes or stops responding, it saves one report in its private folder: the error and the last log lines, without recognized phrases, app names or script titles. The log screen shows it; it leaves the phone only if you tap Share, and Delete removes it.
 - **No analytics, no ads, no accounts, no tracking.** The app contains no third-party SDKs of this kind.
 
-Questions: open an issue on GitHub.
-
----
-
-# Конфиденциальность
-
-**Суфлёр работает целиком на телефоне. Доступа в интернет у него нет вообще.**
-
-- **Сеть.** Приложение не запрашивает разрешение `INTERNET`, поэтому Android не даёт ему никуда подключаться.
-- **Микрофон** работает только тогда, когда суфлёр слушает: во время сессии поверх другого приложения или репетиции внутри приложения. Во время сессии поверх другого приложения видно уведомление (на Android 13 и новее — если уведомления разрешены; иначе сессия видна в списке активных приложений в шторке). На Android 12 и новее система вдобавок показывает свой индикатор микрофона. Звук превращается в слова встроенной моделью прямо на телефоне. Он не записывается в файлы, не хранится и никуда не отправляется.
-- **Служба специальных возможностей** работает только во время сессии поверх другого приложения. Она нужна для трёх вещей:
-  - чтобы Android не отнимал микрофон, пока другое приложение снимает видео;
-  - чтобы показывать окно поверх других приложений;
-  - чтобы кнопки громкости и пульта управляли текстом. Это включено по умолчанию для стандартного набора кнопок; выключить или переназначить их можно в Настройках → «Пульт и кнопки».
-
-  **Содержимое экрана она читать не может.** Она видит только название приложения на экране и пишет его в журнал. Между сессиями она не получает нажатий и не обрабатывает события окон.
-- **Показ поверх других окон** (по желанию) — запасной способ показать окно суфлёра, если служба специальных возможностей выключена. Доступа к содержимому экрана это разрешение не даёт.
-- **Сценарии** хранятся в закрытой папке приложения и не попадают в облачную резервную копию. Телефон они покидают, только если ты сам ими поделишься или перенесёшь приложения на новый телефон штатным переносом Android.
-- **Журнал** хранится в памяти, в том числе распознанные фразы, пока процесс приложения не завершится или пока ты не нажмёшь «Очистить». Из приложения он уходит, только если ты сам нажмёшь «Поделиться» или «Скопировать». Релизная сборка не копирует журнал в системный лог. Встроенная библиотека распознавания может писать туда технические предупреждения, например о пересчёте частоты звука, но не твои слова.
-- **Отчёт о сбое.** Если приложение упало или зависло, оно сохраняет в своей закрытой папке один отчёт: ошибку и последние строки журнала, без распознанных фраз, названий приложений и сценариев. Отчёт виден на экране журнала; с телефона он уходит, только если ты нажмёшь «Отправить отчёт», а «Удалить» его стирает.
-- **Аналитики, рекламы, аккаунтов и слежки нет.**
+Questions: open an issue on GitHub (`https://github.com/rodolfostanic/voice-teleprompter-android/issues`).
